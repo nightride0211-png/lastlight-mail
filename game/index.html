@@ -1,0 +1,230 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LASTLIGHT MAIL — outrun the dark, light every island</title>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box}
+  html,body{width:100%;height:100%;overflow:hidden;background:#1b1030;font-family:Georgia,'Times New Roman',serif;color:#fff7e6}
+  #gl{position:absolute;inset:0;width:100%;height:100%;display:block}
+  .hud{position:absolute;pointer-events:none;text-shadow:0 2px 6px rgba(0,0,0,.55)}
+  /* top bar */
+  #topbar{top:0;left:0;right:0;height:66px;display:flex;align-items:stretch;gap:10px;padding:8px 12px;
+    background:linear-gradient(180deg,rgba(16,8,34,.92),rgba(16,8,34,.72) 78%,rgba(16,8,34,0))}
+  .brand{min-width:238px}
+  .brand h1{font-size:27px;letter-spacing:2.5px;line-height:1;color:#ffd977}
+  .brand p{font-size:12.5px;letter-spacing:1.6px;color:#ffe9bd;margin-top:3px;text-transform:uppercase}
+  #rule{flex:1;text-align:center}
+  #rule .big{font-size:25px;font-weight:bold;letter-spacing:1.2px;color:#fff3d6;line-height:1.05}
+  #rule .sub{font-size:13px;color:#ffcf87;letter-spacing:.6px;margin-top:2px}
+  #clockbox{min-width:170px;text-align:right}
+  #clockbox .t{font-size:34px;font-weight:bold;color:#ffd977;line-height:1;font-variant-numeric:tabular-nums}
+  #clockbox .l{font-size:11.5px;letter-spacing:2px;color:#ffe9bd;text-transform:uppercase}
+  /* left giant numbers */
+  #leftnums{left:14px;top:92px;width:196px;background:rgba(18,10,38,.78);border:2px solid rgba(255,201,102,.85);
+    border-radius:14px;padding:12px 14px 10px;backdrop-filter:blur(2px)}
+  #leftnums .row{display:flex;align-items:baseline;gap:8px}
+  #leftnums .num{font-size:56px;font-weight:bold;line-height:.95;color:#fff3d6;font-variant-numeric:tabular-nums}
+  #leftnums .unit{font-size:19px;color:#ffd977;letter-spacing:1px}
+  #leftnums .lab{font-size:11px;letter-spacing:2.2px;color:#ffcf87;text-transform:uppercase;margin:2px 0 8px}
+  #leftnums .fuelbar{height:12px;border:1.5px solid #ffd977;border-radius:7px;overflow:hidden;background:rgba(0,0,0,.5)}
+  #leftnums .fuelbar i{display:block;height:100%;width:64%;background:linear-gradient(90deg,#ff8a3d,#ffd977)}
+  #leftnums .fuellab{display:flex;justify-content:space-between;font-size:12.5px;margin-top:4px;color:#ffe9bd}
+  /* right checklist */
+  #call{right:14px;top:92px;width:272px;background:rgba(18,10,38,.80);border:2px solid rgba(255,201,102,.85);
+    border-radius:14px;padding:11px 13px;backdrop-filter:blur(2px)}
+  #call h2{font-size:15px;letter-spacing:2.4px;color:#ffd977;margin-bottom:7px}
+  #call .opt{display:flex;gap:9px;padding:7px 8px;border-radius:9px;margin-bottom:6px;background:rgba(255,217,119,.10)}
+  #call .opt.hot{background:rgba(255,150,60,.30);outline:1.5px solid #ffb35c}
+  #call .n{flex:0 0 26px;height:26px;border-radius:50%;background:#ffd977;color:#2a1408;font-weight:bold;
+    display:flex;align-items:center;justify-content:center;font-size:16px}
+  #call .ot{font-size:16.5px;font-weight:bold;line-height:1.15;color:#fff3d6}
+  #call .os{font-size:13px;color:#ffdfae;line-height:1.25;margin-top:1px}
+  #call .quote{font-style:italic;font-size:14.5px;color:#ffe9bd;border-top:1px solid rgba(255,201,102,.5);
+    padding-top:7px;margin-top:2px;line-height:1.3}
+  #call .quote b{color:#ffd977;font-style:normal}
+  /* minimap */
+  #mapbox{left:14px;bottom:118px;width:196px;background:rgba(18,10,38,.78);border:2px solid rgba(255,201,102,.85);
+    border-radius:14px;padding:8px 9px 6px}
+  #mapbox h3{font-size:11.5px;letter-spacing:2.2px;color:#ffd977;margin-bottom:4px}
+  #minimap{width:176px;height:118px;display:block;border-radius:8px}
+  #mapbox p{font-size:12px;color:#ffe9bd;margin-top:4px;display:flex;justify-content:space-between}
+  /* dark warning tag */
+  #darktag{left:228px;top:300px;background:rgba(10,6,26,.82);border:1.5px solid #8f7bd8;border-radius:10px;
+    padding:6px 11px;font-size:15px;letter-spacing:1px;color:#d9ccff}
+  #darktag b{color:#fff;font-size:18px}
+  #targettag{right:306px;top:238px;background:rgba(46,22,4,.82);border:1.5px solid #ffd977;border-radius:10px;
+    padding:6px 11px;font-size:15px;letter-spacing:.8px;color:#ffe9bd;text-align:center}
+  #targettag b{color:#ffd977;font-size:19px}
+  /* bottom gauge strip */
+  #gauges{left:0;right:0;bottom:0;height:104px;background:linear-gradient(0deg,rgba(12,6,28,.96) 82%,rgba(12,6,28,0));
+    display:flex;align-items:flex-end;justify-content:center;gap:14px;padding:0 16px 8px}
+  #gaugecanvas{width:760px;height:92px}
+  #throttle{width:150px;padding-bottom:6px}
+  #throttle .lab{font-size:11px;letter-spacing:2px;color:#ffcf87;text-transform:uppercase;text-align:center}
+  #throttle .track{height:14px;border:1.5px solid #ffd977;border-radius:8px;background:rgba(0,0,0,.55);overflow:hidden;margin:4px 0}
+  #throttle .track i{display:block;height:100%;width:72%;background:linear-gradient(90deg,#ff8a3d,#ffd977)}
+  #throttle .val{text-align:center;font-size:21px;font-weight:bold;color:#fff3d6}
+  #counts{width:210px;padding-bottom:8px;text-align:right;font-size:13.5px;line-height:1.45;color:#ffe9bd}
+  #counts b{color:#ffd977;font-size:16px}
+  /* overlays: title / book / report */
+  .screen{position:absolute;inset:0;display:none;pointer-events:none}
+  .screen.on{display:block}
+  #title{background:linear-gradient(180deg,rgba(14,7,32,.55),rgba(14,7,32,.08) 45%,rgba(14,7,32,.72))}
+  #title .card{position:absolute;left:50%;top:120px;transform:translateX(-50%);text-align:center;width:820px}
+  #title h1{font-size:84px;letter-spacing:6px;color:#ffd977;text-shadow:0 4px 0 #7a2d12,0 8px 26px rgba(0,0,0,.7)}
+  #title .tag{font-size:25px;color:#fff3d6;margin-top:4px;letter-spacing:1px}
+  #title .how{margin:22px auto 0;width:640px;background:rgba(18,10,38,.82);border:2px solid rgba(255,201,102,.9);
+    border-radius:16px;padding:16px 22px;font-size:17.5px;line-height:1.55;color:#ffe9bd}
+  #title .how b{color:#ffd977}
+  #startbtn{pointer-events:auto;margin-top:20px;font-family:inherit;font-size:24px;font-weight:bold;letter-spacing:2px;
+    background:linear-gradient(180deg,#ffb35c,#ff7a2e);color:#2a1408;border:3px solid #ffe9bd;border-radius:14px;
+    padding:13px 44px;cursor:pointer;box-shadow:0 6px 22px rgba(0,0,0,.55)}
+  #book,#report{background:rgba(14,7,32,.45)}
+  .panel{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:1120px;height:660px;
+    background:linear-gradient(160deg,#fff3d6,#f3dfae);color:#33200e;border:4px solid #8a5a22;border-radius:18px;
+    box-shadow:0 18px 60px rgba(0,0,0,.65);padding:26px 34px}
+  .panel h1{font-size:40px;letter-spacing:2px;color:#6b3410}
+  .panel .sub{font-size:17px;color:#7a5220;margin-top:2px}
+  #book .cols{display:flex;gap:28px;margin-top:18px}
+  #routemap{width:600px;height:430px;border:3px solid #8a5a22;border-radius:12px;background:#173a4d}
+  #book table{flex:1;border-collapse:collapse;font-size:16.5px}
+  #book td,#book th{padding:7px 6px;border-bottom:1.5px solid rgba(138,90,34,.45);text-align:left}
+  #book th{letter-spacing:1.5px;font-size:13px;color:#7a5220;text-transform:uppercase}
+  #book .lit{color:#1d7a3a;font-weight:bold}
+  #book .dark{color:#8a2d1d;font-weight:bold}
+  .panel .foot{position:absolute;left:34px;right:34px;bottom:22px;display:flex;justify-content:space-between;
+    font-size:17px;color:#5d3c14;border-top:2px solid rgba(138,90,34,.5);padding-top:12px}
+  .panel .foot b{font-size:22px;color:#6b3410}
+  #report .grade{position:absolute;right:60px;top:70px;width:210px;height:210px;border:7px solid #1d7a3a;border-radius:50%;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;color:#1d7a3a;transform:rotate(8deg);
+    background:rgba(255,255,255,.35)}
+  #report .grade .g{font-size:118px;font-weight:bold;line-height:.9}
+  #report .grade .gl{font-size:15px;letter-spacing:2.5px}
+  #report .bignums{display:flex;gap:44px;margin-top:34px}
+  #report .bignums .bn .v{font-size:74px;font-weight:bold;color:#6b3410;line-height:1;font-variant-numeric:tabular-nums}
+  #report .bignums .bn .l{font-size:14px;letter-spacing:2px;color:#7a5220;text-transform:uppercase;margin-top:4px}
+  #report .turn{margin-top:36px;width:640px;background:rgba(255,255,255,.45);border-left:7px solid #ff8a3d;
+    padding:16px 20px;font-size:20px;line-height:1.45}
+  #report .turn b{color:#8a3d0d}
+  #toast{left:50%;top:150px;transform:translateX(-50%);font-size:30px;font-weight:bold;letter-spacing:1.5px;
+    color:#ffd977;opacity:0;transition:opacity .25s;text-align:center}
+  #keys{right:14px;bottom:118px;text-align:right;font-size:13px;color:rgba(255,233,189,.92);line-height:1.5}
+</style>
+</head>
+<body>
+<canvas id="gl"></canvas>
+
+<div class="hud" id="topbar">
+  <div class="brand"><h1>LASTLIGHT MAIL</h1><p>Sortie 14 of 36 · Lantern run</p></div>
+  <div id="rule">
+    <div class="big">THE DARK EATS THE LIGHT BEHIND YOU</div>
+    <div class="sub">Drop a lantern on every island before the night wall catches your tail</div>
+  </div>
+  <div id="clockbox"><div class="t" id="clock">3:44</div><div class="l">of light left</div></div>
+</div>
+
+<div class="hud" id="leftnums">
+  <div class="row"><span class="num" id="kt">118</span><span class="unit">KT</span></div>
+  <div class="lab">Airspeed · drop under 95</div>
+  <div class="row"><span class="num" id="ft">1,840</span><span class="unit">FT</span></div>
+  <div class="lab">Altitude · HDG <span id="hdg">087°</span></div>
+  <div class="fuelbar"><i id="fuelbar"></i></div>
+  <div class="fuellab"><span>FUEL 18.4 L</span><span>HOME 6.2 KM</span></div>
+</div>
+
+<div class="hud" id="call">
+  <h2>YOUR CALL, MARA</h2>
+  <div class="opt hot"><div class="n">1</div><div>
+    <div class="ot">RACE THE DARK TO KELDA</div>
+    <div class="os">Full throttle · −4.1 L · arrive 41 s early, drop hot</div></div></div>
+  <div class="opt"><div class="n">2</div><div>
+    <div class="ot">DROP 2 CRATES, FLY LIGHTER</div>
+    <div class="os">−180 kg · +14 KT · Kelda lit, Tova goes dark</div></div></div>
+  <div class="quote">“Light first, Mara. The sea can wait.”<br><b>— WREN, on the radio · 0.8 km ahead</b></div>
+</div>
+
+<div class="hud" id="mapbox">
+  <h3>ROUTE · 12 ISLANDS</h3>
+  <canvas id="minimap" width="352" height="236"></canvas>
+  <p><span>● LIT 5/12</span><span>KELDA 1.4 KM →</span></p>
+</div>
+
+<div class="hud" id="darktag">THE DARK&nbsp; <b>1.9 KM</b> BEHIND</div>
+<div class="hud" id="targettag">KELDA ISLAND<br><b>DROP RING · +320</b></div>
+
+<div class="hud" id="gauges">
+  <div id="counts"><b>36</b> sorties · <b>12</b> islands<br><b>48</b> lantern crates · <b>9</b> strips<br><b>18</b> medals · <b>3</b> endings</div>
+  <canvas id="gaugecanvas" width="1520" height="184"></canvas>
+  <div id="throttle"><div class="lab">Throttle</div><div class="track"><i id="thrbar"></i></div><div class="val" id="thrval">72%</div></div>
+</div>
+
+<div class="hud" id="keys">←→ bank · ↑↓ climb/dive<br>W/S throttle · SPACE drop crate</div>
+<div class="hud" id="toast"></div>
+
+<div class="screen" id="title">
+  <div class="card">
+    <h1>LASTLIGHT MAIL</h1>
+    <div class="tag">Outrun the dark. Light every island.</div>
+    <div class="how">You are <b>Mara Vane</b>, lantern pilot of the Ember Sea. The night wall
+      eats the light behind you — fly the golden route, <b>slow under 95 KT</b> over each
+      island and <b>drop a lantern crate</b> into its ring. Every crate you drop makes her
+      lighter and faster. Light <b>6 islands</b> and bring her home before the light runs out.</div>
+    <button id="startbtn">TAKE OFF →</button>
+  </div>
+</div>
+
+<div class="screen" id="book">
+  <div class="panel">
+    <h1>SORTIE BOOK — THE EMBER SEA</h1>
+    <div class="sub">36 sorties · 12 islands · 9 strips · 4 countries of water · every route proved flyable</div>
+    <div class="cols">
+      <canvas id="routemap" width="1200" height="860"></canvas>
+      <table>
+        <tr><th>Island</th><th>Drop</th><th>State</th></tr>
+        <tr><td>1 · Brine Cay</td><td>+320</td><td class="lit">LIT ✓</td></tr>
+        <tr><td>2 · Tova</td><td>+320</td><td class="lit">LIT ✓</td></tr>
+        <tr><td>3 · Gull Rock</td><td>+410</td><td class="lit">LIT ✓</td></tr>
+        <tr><td>4 · Kelda</td><td>+320</td><td><b>NEXT → 1.4 km</b></td></tr>
+        <tr><td>5 · Sable Holm</td><td>+520</td><td>dark in 2:10</td></tr>
+        <tr><td>6 · Wren's Strip</td><td>HOME</td><td>fuel +6 L</td></tr>
+        <tr><td>7–12 · Far Chain</td><td>+2,140</td><td class="dark">behind the dark</td></tr>
+      </table>
+    </div>
+    <div class="foot"><span>Crates aboard <b>6</b></span><span>Lit tonight <b>5 / 12</b></span>
+      <span>Best run <b>11 / 12</b></span><span>Medals <b>18</b></span></div>
+  </div>
+</div>
+
+<div class="screen" id="report">
+  <div class="panel">
+    <h1>FLIGHT REPORT — HOME BEFORE DARK</h1>
+    <div class="sub">Mara Vane · seaplane “Ember” · Kelda run, sortie 14</div>
+    <div class="grade"><div class="g">A</div><div class="gl">EVERYONE HOME</div></div>
+    <div class="bignums">
+      <div class="bn"><div class="v">11/12</div><div class="l">Islands lit</div></div>
+      <div class="bn"><div class="v">3,480</div><div class="l">Lantern score</div></div>
+      <div class="bn"><div class="v">0:41</div><div class="l">Light to spare</div></div>
+    </div>
+    <div class="turn"><b>Turning point:</b> two crates away over Kelda, she came up
+      <b>14 knots lighter</b> and outran the wall by one island. Sable Holm stays dark
+      tonight — <b>what you don't light, you fly tomorrow.</b></div>
+    <div style="display:flex;gap:12px;margin-top:30px">
+      <span style="flex:1;text-align:center;border:2.5px solid #1d7a3a;color:#1d7a3a;border-radius:10px;padding:10px 4px;font-weight:bold;transform:rotate(-2deg)">BRINE CAY ✓ LIT</span>
+      <span style="flex:1;text-align:center;border:2.5px solid #1d7a3a;color:#1d7a3a;border-radius:10px;padding:10px 4px;font-weight:bold;transform:rotate(1.5deg)">TOVA ✓ LIT</span>
+      <span style="flex:1;text-align:center;border:2.5px solid #1d7a3a;color:#1d7a3a;border-radius:10px;padding:10px 4px;font-weight:bold;transform:rotate(-1deg)">KELDA ✓ LIT</span>
+      <span style="flex:1;text-align:center;border:2.5px solid #8a2d1d;color:#8a2d1d;border-radius:10px;padding:10px 4px;font-weight:bold;transform:rotate(2deg)">SABLE HOLM — DARK</span>
+      <span style="flex:1;text-align:center;border:2.5px solid #6b3410;color:#6b3410;border-radius:10px;padding:10px 4px;font-weight:bold;transform:rotate(-1.5deg)">HOME ✓ 0:41 SPARE</span>
+    </div>
+    <div class="foot"><span>Fuel left <b>2.1 L</b></span><span>Top speed <b>132 KT</b></span>
+      <span>Crates dropped <b>11</b></span><span>Next sortie <b>dawn</b></span></div>
+  </div>
+</div>
+
+<script type="importmap">
+{"imports":{"three":"./vendor/three.module.min.js"}}
+</script>
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>
