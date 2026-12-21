@@ -655,10 +655,17 @@ const cockpit = new THREE.Group(); scene.add(cockpit); cockpit.visible = false;
     g.fillStyle = '#241631'; g.fillRect(0, 0, w, h);
     g.fillStyle = '#33204a'; g.fillRect(0, 0, w, 10);
     g.fillStyle = '#ffd977'; g.textAlign = 'center';
-    const labels = ['KT', 'ALT', 'HDG', 'FUEL', 'RPM', 'OIL', 'TEMP', 'BALL'];
-    const vals = [92, 640, 104, 45, 46, 58, 66, 50];
-    labels.forEach((lab, i) => {
-      const cx = 72 + i * 126, cy = 98, r = 60;
+    // same values and needle scales as the HUD gauge strip (shot 1):
+    // 92 KT, 640 FT, HDG 104, FUEL 12.6 L, RPM 46, OIL 58, TEMP 66
+    const defs = [
+      ['KT', '92', 92 / 160], ['ALT', '640', 640 / 3000],
+      ['HDG', '104°', 104 / 360], ['FUEL', '12.6', 12.6 / 28],
+      ['RPM', '46', 46 / 110], ['OIL', '58', 58 / 100],
+      ['TEMP', '66', 66 / 110], ['BALL', '●', 0.5],
+    ];
+    defs.forEach(([lab, txt, frac], i) => {
+      // row pulled in from both pillars so KT and BALL stay whole
+      const cx = 108 + i * 114, cy = 98, r = 50;
       g.fillStyle = '#f6e3bb'; g.beginPath(); g.arc(cx, cy, r, 0, 7); g.fill();
       g.lineWidth = 7; g.strokeStyle = '#c9973f'; g.stroke();
       for (let t = 0; t <= 10; t++) {
@@ -668,17 +675,19 @@ const cockpit = new THREE.Group(); scene.add(cockpit); cockpit.visible = false;
         g.moveTo(cx + Math.cos(a) * (r - 13), cy + Math.sin(a) * (r - 13));
         g.lineTo(cx + Math.cos(a) * (r - 4), cy + Math.sin(a) * (r - 4)); g.stroke();
       }
-      const a = Math.PI * 0.75 + (vals[i] / (i === 1 ? 3000 : 140)) * Math.PI * 1.5;
+      const a = Math.PI * 0.75 + frac * Math.PI * 1.5;
       g.strokeStyle = '#c22e2e'; g.lineWidth = 6; g.beginPath();
       g.moveTo(cx, cy); g.lineTo(cx + Math.cos(a) * (r - 10), cy + Math.sin(a) * (r - 10)); g.stroke();
       g.fillStyle = '#33200e'; g.beginPath(); g.arc(cx, cy, 9, 0, 7); g.fill();
-      g.font = 'bold 24px Georgia'; g.fillStyle = '#33200e';
-      g.fillText(lab, cx, cy - 30);
-      g.font = 'bold 30px Georgia'; g.fillStyle = '#8a3d0d';
-      g.fillText(i === 1 ? '640' : String(vals[i]), cx, cy + 44);
+      g.font = 'bold 20px Georgia'; g.fillStyle = '#33200e';
+      g.fillText(lab, cx, cy - 25);
+      g.font = 'bold 26px Georgia'; g.fillStyle = '#8a3d0d';
+      g.fillText(txt, cx, cy + 38);
     });
-    g.font = 'bold 25px Georgia'; g.fillStyle = '#ffd977';
-    g.fillText('EMBER · M7 — DROP UNDER 95 KT · KELDA 0.4 KM', w / 2, 208);
+    // split either side of the control stick so nothing hides behind it
+    g.font = 'bold 24px Georgia'; g.fillStyle = '#ffd977';
+    g.fillText('EMBER · M7', 170, 208);
+    g.fillText('KELDA 0.4 KM', 854, 208);
   });
   // A real cockpit around Mara's seat: a curved canopy frame arches
   // over the view, A-pillars slant down to a dashboard that spans
