@@ -250,7 +250,7 @@ ISLANDS.forEach(makeIsland);
     new THREE.MeshBasicMaterial({ color: 0xffe2a0, transparent: true, opacity: 0.16, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
   beam.position.set(-19, 11.4, 6); beam.rotation.z = Math.PI / 2 - 0.10; beam.rotation.y = 0.3; g.add(beam);
 })();
-(function runway() {
+const runwayGroup = (function runway() {
   const g = new THREE.Group(); g.position.set(18, 5.4, -276); g.rotation.y = 0.35; scene.add(g);
   mesh(new THREE.BoxGeometry(9, 0.5, 46), M.darkMetal, 0, 0, 0, g);
   for (let i = -5; i <= 5; i++) mesh(new THREE.BoxGeometry(0.9, 0.56, 2.6), M.cream, 0, 0.02, i * 4.1, g);
@@ -258,6 +258,7 @@ ISLANDS.forEach(makeIsland);
     const lamp = mesh(new THREE.SphereGeometry(0.42, 8, 8), M.gold, sx, 0.55, i * 4.1, g);
     lamp.castShadow = false;
   }
+  return g;
 })();
 // harbor boats near Brine Cay / Kelda
 function boat(x, z, rot) {
@@ -391,55 +392,123 @@ for (const [name, x, z] of ISLANDS.slice(0, 3)) {
   orb.castShadow = false;
 }
 
-// ---------- report dressing: lanterns + Mara on Wren's strip ----------
+// ---------- report dressing: home village at true scale ----------
+// One unit is one metre here: Ember is 11.5 long, a person stands
+// 1.72 tall, a house wall is 3.0 with a 2.15 door, pines reach 8-9.
+// Every figure in the report scene obeys those numbers, so house,
+// person, tree and plane read at a glance.
 const reportDressing = new THREE.Group(); reportDressing.visible = false; scene.add(reportDressing);
+function wrenGroundY(x, z) { // dome surface of Wren Strip island
+  const d = Math.hypot(x - 18, z + 276);
+  return 0.6 + 7 * Math.sqrt(Math.max(0, 1 - (d / 30) ** 2));
+}
+function reportHouse(x, z, rotY, w = 6.4, wallH = 3.0, d = 5.2) {
+  const g = new THREE.Group();
+  g.position.set(x, wrenGroundY(x, z) - 0.35, z); g.rotation.y = rotY;
+  reportDressing.add(g);
+  mesh(new THREE.BoxGeometry(w, wallH, d), M.wall, 0, wallH / 2, 0, g);
+  // stone footing + gabled roof with overhang
+  mesh(new THREE.BoxGeometry(w + 0.3, 0.5, d + 0.3), M.rock, 0, 0.25, 0, g);
+  const roofH = 2.0;
+  const tri = new THREE.Shape([new THREE.Vector2(-w / 2 - 0.45, 0),
+    new THREE.Vector2(w / 2 + 0.45, 0), new THREE.Vector2(0, roofH)]);
+  const roof = mesh(new THREE.ExtrudeGeometry(tri, { depth: d + 0.9, bevelEnabled: false }),
+    M.roof, 0, wallH, -(d + 0.9) / 2, g);
+  roof.castShadow = true;
+  // chimney with a wisp of smoke colour cap
+  mesh(new THREE.BoxGeometry(0.55, 1.5, 0.55), M.rock, w * 0.28, wallH + roofH * 0.72, 0, g);
+  // front door a person fits through, step stone, lantern beside it
+  mesh(new THREE.BoxGeometry(1.05, 2.15, 0.12), M.trunk, -w * 0.22, 1.08, d / 2 + 0.04, g);
+  mesh(new THREE.SphereGeometry(0.07, 8, 8), M.brass, -w * 0.22 + 0.36, 1.05, d / 2 + 0.14, g);
+  mesh(new THREE.BoxGeometry(1.5, 0.22, 0.8), M.rock, -w * 0.22, 0.11, d / 2 + 0.45, g);
+  const doorLamp = mesh(new THREE.SphereGeometry(0.17, 10, 8), M.gold, -w * 0.22 + 0.95, 2.35, d / 2 + 0.22, g);
+  doorLamp.castShadow = false;
+  // lit windows with cross frames, sill at waist height
+  for (const wx of [w * 0.24, -w * 0.22]) {
+    const wy = wx < 0 ? 2.62 : 1.75; // small window over the door, big one beside it
+    const ww = wx < 0 ? 0.8 : 1.15, wh = wx < 0 ? 0.62 : 1.25;
+    const win = mesh(new THREE.BoxGeometry(ww, wh, 0.10), M.windowLit, wx, wy, d / 2 + 0.04, g);
+    win.castShadow = false;
+    mesh(new THREE.BoxGeometry(ww + 0.14, 0.09, 0.14), M.trunk, wx, wy + wh / 2 + 0.03, d / 2 + 0.05, g);
+    mesh(new THREE.BoxGeometry(ww + 0.14, 0.09, 0.14), M.trunk, wx, wy - wh / 2 - 0.03, d / 2 + 0.05, g);
+    mesh(new THREE.BoxGeometry(0.07, wh, 0.13), M.trunk, wx, wy, d / 2 + 0.05, g);
+    mesh(new THREE.BoxGeometry(ww, 0.07, 0.13), M.trunk, wx, wy, d / 2 + 0.05, g);
+  }
+  // side window on the gable end facing the plane
+  const side = mesh(new THREE.BoxGeometry(0.10, 1.1, 1.0), M.windowLit, w / 2 + 0.04, 1.8, 0, g);
+  side.castShadow = false;
+  return g;
+}
+function reportPine(x, z, h = 8.5) {
+  const g = new THREE.Group();
+  g.position.set(x, wrenGroundY(x, z) - 0.2, z); reportDressing.add(g);
+  mesh(new THREE.CylinderGeometry(0.16, 0.26, h * 0.28, 7), M.trunk, 0, h * 0.14, 0, g);
+  for (let i = 0; i < 3; i++) {
+    const r = (1.65 - i * 0.42) * (h / 8.5), cy = h * (0.42 + i * 0.21);
+    mesh(new THREE.ConeGeometry(r, h * 0.42, 8), i % 2 ? M.pine2 : M.pine, 0, cy, 0, g);
+  }
+  return g;
+}
+function reportPerson(x, z, rotY, coatColor) {
+  // 1.72 m tall in total, cap and scarf included in the silhouette
+  const g = new THREE.Group();
+  g.position.set(x, wrenGroundY(x, z) - 0.03, z); g.rotation.y = rotY;
+  reportDressing.add(g);
+  const coat = new THREE.MeshStandardMaterial({ color: coatColor, roughness: 0.85 });
+  const skin = new THREE.MeshStandardMaterial({ color: 0xf2c49b, roughness: 0.65 });
+  for (const sx of [-1, 1]) {
+    mesh(new THREE.CylinderGeometry(0.075, 0.09, 0.78, 7), M.darkMetal, sx * 0.11, 0.39, 0, g);
+    mesh(new THREE.BoxGeometry(0.15, 0.10, 0.30), M.trunk, sx * 0.11, 0.05, -0.05, g);
+  }
+  mesh(new THREE.CapsuleGeometry(0.24, 0.52, 5, 12), coat, 0, 1.06, 0, g);
+  const armDown = mesh(new THREE.CylinderGeometry(0.065, 0.075, 0.58, 7), coat, -0.33, 1.02, 0, g);
+  armDown.rotation.z = 0.30;
+  const armUp = mesh(new THREE.CylinderGeometry(0.065, 0.075, 0.62, 7), coat, 0.38, 1.48, 0, g);
+  armUp.rotation.z = -2.55; // raised, waving the plane home
+  mesh(new THREE.SphereGeometry(0.085, 9, 8), skin, 0.62, 1.72, 0, g);
+  mesh(new THREE.SphereGeometry(0.155, 16, 12), skin, 0, 1.56, 0, g);
+  const capTop = mesh(new THREE.SphereGeometry(0.17, 16, 9, 0, Math.PI * 2, 0, Math.PI / 2.1),
+    new THREE.MeshStandardMaterial({ color: 0x5d3c22, roughness: 0.85 }), 0, 1.60, 0, g);
+  capTop.rotation.x = -0.12;
+  const scarfRing = mesh(new THREE.TorusGeometry(0.19, 0.085, 8, 16), M.cream, 0, 1.38, 0.02, g);
+  scarfRing.rotation.x = Math.PI / 2.3;
+  const scarfTail = mesh(new THREE.BoxGeometry(0.19, 0.04, 0.85), M.cream, 0.14, 1.26, 0.48, g);
+  scarfTail.rotation.y = 0.30; scarfTail.rotation.x = -0.18;
+  return g;
+}
 {
-  // a row of delivered lantern crates glowing along the strip
-  for (let i = 0; i < 7; i++) {
+  // the home village: two real houses, pines taller than both,
+  // Mara at her door and Wren by the plane, both person-sized
+  reportHouse(3.5, -269, 0.75);
+  reportHouse(26, -294, 0.55, 5.4, 2.8, 4.6);
+  reportPine(-2.5, -275.5, 9.2); reportPine(9.5, -282.5, 8.4);
+  reportPine(24.5, -292, 9.6); reportPine(35.5, -284, 8.6);
+  reportPerson(6.3, -264.5, 3.85, 0x7a3b1e);   // Mara, waving from her door
+  reportPerson(13.2, -273.2, 3.60, 0x2c5a6b);  // Wren, by Ember's nose
+  // delivered lantern crates stacked by the strip, knee-high each
+  for (let i = 0; i < 6; i++) {
+    const cx = 11.0 + (i % 3) * 1.05, cz = -267.2 - Math.floor(i / 3) * 1.05;
     const cg = new THREE.Group();
-    cg.position.set(15 - i * 0.7, 6.15, -266 - i * 3.2);
+    cg.position.set(cx, wrenGroundY(cx, cz) + 0.40, cz);
     cg.rotation.y = i * 0.7; reportDressing.add(cg);
-    mesh(new THREE.BoxGeometry(1.1, 1.1, 1.1), M.trunk, 0, 0, 0, cg);
-    const lamp = mesh(new THREE.SphereGeometry(0.38, 10, 8), M.gold, 0, 0.82, 0, cg);
+    mesh(new THREE.BoxGeometry(0.85, 0.85, 0.85), M.trunk, 0, 0, 0, cg);
+    const lamp = mesh(new THREE.SphereGeometry(0.24, 10, 8), M.gold, 0, 0.58, 0, cg);
     lamp.castShadow = false;
   }
   const stripGlow = new THREE.PointLight(0xffb35c, 260, 70, 1.8);
-  stripGlow.position.set(24, 11, -264); reportDressing.add(stripGlow);
-  // festoon lanterns strung between two poles beside the plane
-  const poleA = new THREE.Vector3(11, 5.6, -263), poleB = new THREE.Vector3(29, 5.6, -285);
+  stripGlow.position.set(20, 11, -268); reportDressing.add(stripGlow);
+  // festoon lanterns on person-and-a-half poles between house and plane
+  const poleA = new THREE.Vector3(7.2, 0, -262.2), poleB = new THREE.Vector3(24.5, 0, -277.5);
+  poleA.y = wrenGroundY(poleA.x, poleA.z); poleB.y = wrenGroundY(poleB.x, poleB.z);
   for (const p of [poleA, poleB])
-    mesh(new THREE.CylinderGeometry(0.20, 0.26, 9.5, 7), M.trunk, p.x, p.y + 4.75, p.z, reportDressing);
-  for (let i = 0; i <= 14; i++) {
-    const t = i / 14;
+    mesh(new THREE.CylinderGeometry(0.09, 0.12, 4.4, 7), M.trunk, p.x, p.y + 2.2, p.z, reportDressing);
+  for (let i = 0; i <= 12; i++) {
+    const t = i / 12;
     const p = poleA.clone().lerp(poleB, t);
-    p.y += 9.5 - Math.sin(t * Math.PI) * 2.1;
-    const bulb = mesh(new THREE.SphereGeometry(0.42, 9, 8), M.gold, p.x, p.y, p.z, reportDressing);
+    p.y += 4.4 - Math.sin(t * Math.PI) * 0.85;
+    const bulb = mesh(new THREE.SphereGeometry(0.21, 9, 8), M.gold, p.x, p.y, p.z, reportDressing);
     bulb.castShadow = false;
   }
-  // Mara herself, waving the last crate home: cap, scarf, coat, boots
-  const mara = new THREE.Group(); mara.position.set(25, 5.95, -263.5); mara.rotation.y = 4.0; mara.scale.setScalar(1.15);
-  reportDressing.add(mara);
-  const coat = new THREE.MeshStandardMaterial({ color: 0x7a3b1e, roughness: 0.85 });
-  for (const sx of [-1, 1]) {
-    mesh(new THREE.CylinderGeometry(0.17, 0.20, 1.25, 7), M.darkMetal, sx * 0.26, 0.62, 0, mara);
-    mesh(new THREE.BoxGeometry(0.34, 0.22, 0.62), M.trunk, sx * 0.26, 0.11, -0.10, mara);
-  }
-  mesh(new THREE.CapsuleGeometry(0.55, 1.05, 5, 12), coat, 0, 1.95, 0, mara);
-  const armDown = mesh(new THREE.CylinderGeometry(0.15, 0.17, 1.25, 7), coat, -0.72, 2.05, 0, mara);
-  armDown.rotation.z = 0.35;
-  const armUp = mesh(new THREE.CylinderGeometry(0.15, 0.17, 1.35, 7), coat, 0.85, 3.05, 0, mara);
-  armUp.rotation.z = -2.45; // raised, waving
-  mesh(new THREE.SphereGeometry(0.19, 9, 8),
-    new THREE.MeshStandardMaterial({ color: 0xf2c49b, roughness: 0.65 }), 1.38, 3.62, 0, mara);
-  mesh(new THREE.SphereGeometry(0.50, 16, 12),
-    new THREE.MeshStandardMaterial({ color: 0xf2c49b, roughness: 0.65 }), 0, 3.25, 0, mara);
-  const capTop = mesh(new THREE.SphereGeometry(0.54, 16, 9, 0, Math.PI * 2, 0, Math.PI / 2.1),
-    new THREE.MeshStandardMaterial({ color: 0x5d3c22, roughness: 0.85 }), 0, 3.33, 0, mara);
-  capTop.rotation.x = -0.12;
-  const scarfRing = mesh(new THREE.TorusGeometry(0.42, 0.19, 8, 16), M.cream, 0, 2.82, 0.05, mara);
-  scarfRing.rotation.x = Math.PI / 2.3;
-  const scarfTail = mesh(new THREE.BoxGeometry(0.42, 0.09, 1.9), M.cream, 0.30, 2.55, 1.05, mara);
-  scarfTail.rotation.y = 0.30; scarfTail.rotation.x = -0.18;
 }
 
 // ---------- the seaplane "Ember" (detailed, big in frame) ----------
@@ -531,7 +600,10 @@ function buildPlane() {
   const finGeo = new THREE.ExtrudeGeometry(finShape, { depth: 0.16, bevelEnabled: false });
   {
     const uv = finGeo.attributes.uv, pp = finGeo.attributes.position;
-    for (let i = 0; i < uv.count; i++) uv.setXY(i, pp.getX(i) / 2.5, pp.getY(i) / 2.8);
+    for (let i = 0; i < uv.count; i++) {
+      const u = pp.getX(i) / 2.5;
+      uv.setXY(i, pp.getZ(i) < 0.08 ? 1 - u : u, pp.getY(i) / 2.8); // far cap un-mirrored
+    }
   }
   const fin = mesh(finGeo, M.tail, -0.08, 0.25, 5.55, p);
   fin.rotation.y = Math.PI / 2; // shape +x -> -z (sweeps forward), painted cap faces +x
@@ -608,45 +680,86 @@ const cockpit = new THREE.Group(); scene.add(cockpit); cockpit.visible = false;
     g.font = 'bold 25px Georgia'; g.fillStyle = '#ffd977';
     g.fillText('EMBER · M7 — DROP UNDER 95 KT · KELDA 0.4 KM', w / 2, 208);
   });
-  // A real interior around the pilot's seat: the camera sits at Mara's
-  // head, the plane's own nose, wing and floats frame the view outside.
+  // A real cockpit around Mara's seat: a curved canopy frame arches
+  // over the view, A-pillars slant down to a dashboard that spans
+  // pillar to pillar, and the island and drop ring are seen THROUGH
+  // the glass, over the plane's own nose and propeller.
   const leather = new THREE.MeshStandardMaterial({ color: 0x6b3410, roughness: 0.9 });
   const dashMat = new THREE.MeshStandardMaterial({ color: 0x241631, roughness: 0.75 });
-  const dashGroup = new THREE.Group();
-  // low and level across the bottom of the view, well clear of the
-  // island and ring ahead: the panel frames the scene, never fills it
-  dashGroup.position.set(0, -1.25, -4.60); dashGroup.rotation.x = -0.04;
-  cockpit.add(dashGroup);
-  const dashBody = mesh(new THREE.BoxGeometry(5.05, 1.18, 0.30), dashMat, 0, 0, 0, dashGroup);
-  const dash = mesh(new THREE.PlaneGeometry(4.90, 1.07),
-    new THREE.MeshBasicMaterial({ map: dashTex }), 0, 0, 0.16, dashGroup);
-  const trim = mesh(new THREE.BoxGeometry(5.08, 0.08, 0.36), M.brass, 0, 0.62, 0, dashGroup);
-  const glare = mesh(new THREE.BoxGeometry(5.25, 0.10, 0.55), leather, 0, 0.68, -0.04, dashGroup);
-  glare.rotation.x = 0.06;
-  dashBody.castShadow = dash.castShadow = trim.castShadow = glare.castShadow = false;
-  // compass on the glareshield
-  mesh(new THREE.CylinderGeometry(0.10, 0.13, 0.09, 10), M.brass, -1.55, -0.48, -4.52, cockpit).castShadow = false;
-  const compass = mesh(new THREE.SphereGeometry(0.105, 14, 10), M.glass, -1.55, -0.39, -4.52, cockpit);
-  compass.castShadow = false;
-  mesh(new THREE.SphereGeometry(0.065, 10, 8), M.cream, -1.55, -0.41, -4.52, cockpit).castShadow = false;
-  // windshield frame: A-pillars, top bar, centre divider
-  for (const sx of [-1, 1]) {
-    // slim windshield pillars at the frame edges: they say "inside the
-    // plane" without covering the island, the ring or the panels
-    const pillar = mesh(new THREE.BoxGeometry(0.11, 3.1, 0.11), M.red, sx * 2.92, 0.95, -2.85, cockpit);
-    pillar.rotation.z = sx * 0.17; pillar.rotation.x = 0.14; pillar.castShadow = false;
-    // low side consoles with brass knobs, below the window line
-    const console_ = mesh(new THREE.BoxGeometry(0.75, 0.80, 2.0), dashMat, sx * 2.85, -1.55, -2.05, cockpit);
-    console_.rotation.y = -sx * 0.22; console_.castShadow = false;
-    for (let i = 0; i < 3; i++) {
-      const knob = mesh(new THREE.SphereGeometry(0.09, 8, 8), M.brass,
-        sx * (2.72 - i * 0.10), -1.08, -2.55 + i * 0.48, cockpit);
-      knob.castShadow = false;
-    }
+  const frameMat = new THREE.MeshStandardMaterial({ color: 0xa62626, roughness: 0.42, metalness: 0.2, emissive: 0x2a0606, emissiveIntensity: 0.7 });
+  const noShadow = m => { m.castShadow = false; m.receiveShadow = false; return m; };
+  // a strut / pillar between two points in cockpit space
+  function tubeBetween(ax, ay, az, bx, by, bz, r, mat) {
+    const a = new THREE.Vector3(ax, ay, az), b = new THREE.Vector3(bx, by, bz);
+    const len = a.distanceTo(b);
+    const m = mesh(new THREE.CylinderGeometry(r, r, len, 10), mat, 0, 0, 0, cockpit);
+    m.position.copy(a).add(b).multiplyScalar(0.5);
+    m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0),
+      b.sub(a).normalize());
+    return noShadow(m);
   }
-  const topBar = mesh(new THREE.BoxGeometry(6.4, 0.16, 0.20), M.red, 0, 2.85, -2.85, cockpit);
-  topBar.castShadow = false;
-  // a paper chart clipped to the left console
+  // dashboard spanning the width of the canopy, gauges in one row
+  const dashGroup = new THREE.Group();
+  dashGroup.position.set(0, -1.10, -4.58); dashGroup.rotation.x = -0.04;
+  cockpit.add(dashGroup);
+  noShadow(mesh(new THREE.BoxGeometry(4.70, 1.30, 0.32), dashMat, 0, 0, 0, dashGroup));
+  noShadow(mesh(new THREE.PlaneGeometry(4.55, 1.18),
+    new THREE.MeshBasicMaterial({ map: dashTex }), 0, 0, 0.17, dashGroup));
+  noShadow(mesh(new THREE.BoxGeometry(4.73, 0.08, 0.38), M.brass, 0, 0.68, 0, dashGroup));
+  // padded glareshield shelf over the panel, reaching toward the glass
+  const glare = noShadow(mesh(new THREE.BoxGeometry(4.85, 0.13, 0.58), leather, 0, 0.76, -0.06, dashGroup));
+  glare.rotation.x = 0.05;
+  // compass ball on the glareshield
+  noShadow(mesh(new THREE.CylinderGeometry(0.10, 0.13, 0.09, 10), M.brass, -1.35, -0.28, -4.52, cockpit));
+  noShadow(mesh(new THREE.SphereGeometry(0.105, 14, 10), M.glass, -1.35, -0.19, -4.52, cockpit));
+  noShadow(mesh(new THREE.SphereGeometry(0.065, 10, 8), M.cream, -1.35, -0.21, -4.52, cockpit));
+  // curved canopy arch: from one dash corner, over the pilot's head,
+  // down to the other corner, with a brass inner trim line
+  const archPts = [[-2.02, -0.85, -3.70], [-2.08, 0.45, -3.42], [-1.82, 1.55, -3.22],
+    [-1.05, 2.18, -3.08], [0, 2.38, -3.02], [1.05, 2.18, -3.08],
+    [1.82, 1.55, -3.22], [2.08, 0.45, -3.42], [2.02, -0.85, -3.70]]
+    .map(([x, y, z]) => new THREE.Vector3(x, y, z));
+  const archCurve = new THREE.CatmullRomCurve3(archPts);
+  noShadow(mesh(new THREE.TubeGeometry(archCurve, 40, 0.098, 10), frameMat, 0, 0, 0, cockpit));
+  const trimPts = archPts.map(v => new THREE.Vector3(v.x * 0.965, v.y - 0.045, v.z + 0.075));
+  noShadow(mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(trimPts), 40, 0.042, 8),
+    M.brass, 0, 0, 0, cockpit));
+  // A-pillars slanting from the arch down-forward to the dash corners,
+  // so the windshield is a real sloped pane, not a flat strip
+  for (const sx of [-1, 1]) {
+    tubeBetween(sx * 2.02, -0.80, -4.05, sx * 1.98, 0.95, -3.30, 0.105, frameMat);
+    tubeBetween(sx * 1.98, 0.95, -3.30, sx * 1.86, 1.62, -3.20, 0.09, frameMat);
+    // door sill / side console running from the dash back past the seat
+    const sill = noShadow(mesh(new THREE.BoxGeometry(0.72, 0.85, 2.9), dashMat,
+      sx * 2.42, -1.42, -3.15, cockpit));
+    sill.rotation.y = -sx * 0.20;
+    const sillTop = noShadow(mesh(new THREE.BoxGeometry(0.78, 0.10, 2.9), leather,
+      sx * 2.42, -0.96, -3.15, cockpit));
+    sillTop.rotation.y = -sx * 0.20;
+    for (let i = 0; i < 3; i++)
+      noShadow(mesh(new THREE.SphereGeometry(0.085, 8, 8), M.brass,
+        sx * (2.30 - i * 0.13), -0.86, -3.85 + i * 0.55, cockpit));
+    // wing strut from the dash corner up-out to the high wing root
+    tubeBetween(sx * 1.95, -0.72, -3.95, sx * 3.35, 2.18, -2.72, 0.045, M.darkMetal);
+  }
+  // the windshield glass itself: a curved pane between the pillars,
+  // faint tint plus two diagonal sun reflections, island seen through it
+  const glass = new THREE.Mesh(
+    new THREE.CylinderGeometry(2.06, 2.06, 2.75, 28, 1, true,
+      Math.PI - 0.92, 1.84),
+    new THREE.MeshBasicMaterial({ color: 0xbfe6f2, transparent: true, opacity: 0.10,
+      side: THREE.DoubleSide, depthWrite: false }));
+  glass.position.set(0, 1.02, -1.12); cockpit.add(glass);
+  for (const [gx, gy, gw] of [[-0.85, 1.45, 0.13]]) {
+    const streak = new THREE.Mesh(new THREE.PlaneGeometry(gw, 2.1),
+      new THREE.MeshBasicMaterial({ color: 0xfff0d0, transparent: true, opacity: 0.03,
+        blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
+    streak.position.set(gx, gy, -3.06); streak.rotation.z = 0.62; cockpit.add(streak);
+  }
+  // Mara's lantern charm hanging from the arch
+  tubeBetween(0.78, 2.24, -3.06, 0.70, 1.86, -3.04, 0.016, M.darkMetal);
+  noShadow(mesh(new THREE.SphereGeometry(0.115, 10, 8), M.gold, 0.69, 1.74, -3.04, cockpit));
+  // paper chart clipped to the left console
   const chartTex = canvasTex(256, 192, (g, w, h) => {
     g.fillStyle = '#173a4d'; g.fillRect(0, 0, w, h);
     g.strokeStyle = '#ffd977'; g.lineWidth = 4; g.setLineDash([9, 7]);
@@ -659,45 +772,30 @@ const cockpit = new THREE.Group(); scene.add(cockpit); cockpit.visible = false;
     }
     g.fillStyle = '#fff3d6'; g.font = 'bold 19px Georgia'; g.fillText('EMBER SEA', 14, 28);
   });
-  const chart = mesh(new THREE.PlaneGeometry(0.85, 0.64),
-    new THREE.MeshBasicMaterial({ map: chartTex }), -2.80, -1.02, -2.30, cockpit);
-  chart.rotation.set(-Math.PI / 2.9, 0, 0.22); chart.castShadow = false;
-  // no centre stick in the way of the gauges: the panel, pillars and
-  // nose already read as the cockpit, and every dial stays whole.
-  // Throttle quadrant with two levers, right of the panel.
-  const quadrant = mesh(new THREE.BoxGeometry(0.48, 0.60, 1.0), dashMat, 2.45, -1.35, -3.30, cockpit);
-  quadrant.castShadow = false;
-  for (const [lx, knobMat, tilt] of [[2.36, M.red, 0.55], [2.56, M.darkMetal, 0.30]]) {
-    const lever = mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.70, 6), M.brass, lx, -0.95, -3.40, cockpit);
-    lever.rotation.x = tilt; lever.castShadow = false;
-    const knob = mesh(new THREE.SphereGeometry(0.11, 10, 8), knobMat, lx, -0.68, -3.40 - Math.sin(tilt) * 0.35, cockpit);
-    knob.castShadow = false;
+  const chart = noShadow(mesh(new THREE.PlaneGeometry(0.85, 0.64),
+    new THREE.MeshBasicMaterial({ map: chartTex }), -2.34, -0.88, -3.55, cockpit));
+  chart.rotation.set(-Math.PI / 2.9, 0, 0.22);
+  // throttle quadrant with two levers on the right console
+  noShadow(mesh(new THREE.BoxGeometry(0.46, 0.58, 0.95), dashMat, 2.30, -1.22, -3.60, cockpit));
+  for (const [lx, knobMat, tilt] of [[2.21, M.red, 0.55], [2.41, M.darkMetal, 0.30]]) {
+    const lever = noShadow(mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.70, 6), M.brass, lx, -0.82, -3.68, cockpit));
+    lever.rotation.x = tilt;
+    noShadow(mesh(new THREE.SphereGeometry(0.11, 10, 8), knobMat, lx, -0.55, -3.68 - Math.sin(tilt) * 0.35, cockpit));
   }
-  for (const sx of [-1, 1]) { // wing roots overhead, roundels outboard
-    const root = mesh(new THREE.BoxGeometry(4.4, 0.14, 1.9), M.wing, sx * 4.45, 2.42, -1.95, cockpit);
-    root.rotation.z = sx * 0.05; root.castShadow = false;
-  }
-  const nose = mesh(new THREE.CylinderGeometry(0.34, 0.52, 3.2, 18), M.red, 0, -1.70, -6.60, cockpit);
-  nose.rotation.x = Math.PI / 2 - 0.05; nose.castShadow = false;
-  const noseStripe = mesh(new THREE.TorusGeometry(0.42, 0.07, 8, 20), M.cream, 0, -1.64, -7.70, cockpit);
-  noseStripe.castShadow = false;
-  const cowl = mesh(new THREE.CylinderGeometry(0.40, 0.44, 0.45, 18), M.darkMetal, 0, -1.64, -8.05, cockpit);
-  cowl.rotation.x = Math.PI / 2; cowl.castShadow = false;
-  const spinner = mesh(new THREE.ConeGeometry(0.17, 0.60, 12), M.cream, 0, -1.64, -8.55, cockpit);
-  spinner.rotation.x = -Math.PI / 2; spinner.castShadow = false;
-  // no translucent prop disc here: its pale arc across the island
-  // read as a stray ring, so the spinner alone marks the prop
-  for (const sx of [-1, 1]) {
-    // wing struts at the frame edges only: floats and crates in the
-    // corners read as stray logs and poles, so they stay out of shot 2
-    const strut = mesh(new THREE.CylinderGeometry(0.05, 0.05, 2.9, 6), M.darkMetal, sx * 3.25, 0.70, -1.95, cockpit);
-    strut.rotation.z = sx * 0.40; strut.castShadow = false;
-  }
-  // Mara's lucky lantern charm swinging from the top frame
-  const charmString = mesh(new THREE.CylinderGeometry(0.015, 0.015, 0.36, 4), M.darkMetal, -2.05, 2.30, -2.70, cockpit);
-  charmString.rotation.z = 0.18; charmString.castShadow = false;
-  const charm = mesh(new THREE.SphereGeometry(0.085, 10, 8), M.gold, -2.12, 2.07, -2.70, cockpit);
-  charm.castShadow = false;
+  // control stick rising in front of the panel, grip at its top
+  tubeBetween(0, -2.30, -2.95, 0, -1.28, -3.42, 0.065, M.darkMetal);
+  const grip = noShadow(mesh(new THREE.TorusGeometry(0.30, 0.065, 8, 18, Math.PI), leather, 0, -1.22, -3.45, cockpit));
+  grip.rotation.z = 0; grip.rotation.x = -0.25;
+  // the plane's own nose over the dashboard, pointing at the ring:
+  // a tapered red cowling narrowing away to the cream spinner, seen
+  // over the glareshield through the windshield
+  const nosePts = [[0.54, 0], [0.52, 1.1], [0.44, 2.3], [0.32, 3.3], [0.16, 3.95], [0.02, 4.25]]
+    .map(([r, y]) => new THREE.Vector2(r, y));
+  const nose = noShadow(mesh(new THREE.LatheGeometry(nosePts, 20), M.red, 0, -0.64, -4.95, cockpit));
+  nose.rotation.x = -Math.PI / 2 - 0.055; // lathe axis -> -z, tip sloping down away
+  noShadow(mesh(new THREE.TorusGeometry(0.30, 0.055, 8, 20), M.cream, 0, -0.815, -8.28, cockpit));
+  const spinner = noShadow(mesh(new THREE.ConeGeometry(0.15, 0.58, 12), M.cream, 0, -0.85, -8.95, cockpit));
+  spinner.rotation.x = -Math.PI / 2 - 0.055;
 
 }
 
@@ -875,19 +973,22 @@ function poseReport() {
   // lanterns lit along the strip, Mara waving, giant numbers above
   hideHud(['leftnums', 'call', 'mapbox', 'darktag', 'targettag', 'keys']);
   Object.assign(state, { kt: 0, ft: 210, hdg: 104, fuel: 2.1, thr: 0, light: 41 });
-  state.pos.set(18, 8.6, -276);
+  state.pos.set(18.5, 10.2, -277);
   plane.position.copy(state.pos);
-  plane.rotation.set(0, 0.35 + Math.PI / 2.35, 0, 'YXZ');
+  plane.rotation.set(0, 1.05, 0, 'YXZ'); // three-quarter view, wing diagonal
   plane.userData.prop.rotation.z = 0.4;
   plane.userData.crates.visible = false; // every crate delivered
   ring.visible = false;
   for (const t of trail) t.visible = false;
   for (const c of coverCrates) c.visible = false;
   reportDressing.visible = true;
-  wren.position.set(6, 8.0, -284); // Wren parked behind, home too
-  wren.rotation.set(0, 2.45, 0, 'YXZ');
-  camera.position.set(40, 11.5, -252);
-  camera.lookAt(17, 8.2, -272);
+  wren.visible = false; // one plane in frame, so its size reads cleanly
+  // the island's random mini houses and trees stay out of the report:
+  // the village above is built at true scale and must not compete
+  islandGroups[5].children.forEach((c, i) => { if (i >= 2) c.visible = false; });
+  runwayGroup.visible = false;
+  camera.position.set(29, 9.4, -250);
+  camera.lookAt(13.2, 8.0, -270.5);
   routeDots.visible = false;
   setHud('brandsub', 'Sortie 14 · home before dark');
   setHud('rulebig', 'HOME BEFORE DARK');
