@@ -577,15 +577,16 @@ const trail = [];
 // ---------- cockpit interior (shot 2 / C key) ----------
 const cockpit = new THREE.Group(); scene.add(cockpit); cockpit.visible = false;
 {
-  const dashTex = canvasTex(1024, 384, (g, w, h) => {
+  // A low, level instrument panel: one row of whole gauges with their
+  // labels and values inside the dials, nothing cut off at the bottom.
+  const dashTex = canvasTex(1024, 224, (g, w, h) => {
     g.fillStyle = '#241631'; g.fillRect(0, 0, w, h);
-    g.fillStyle = '#33204a'; g.fillRect(0, 0, w, 54);
-    g.fillStyle = '#ffd977'; g.font = 'bold 34px Georgia'; g.textAlign = 'center';
-    g.fillText('EMBER · M7 — LANTERN RUN', w / 2, 40);
+    g.fillStyle = '#33204a'; g.fillRect(0, 0, w, 10);
+    g.fillStyle = '#ffd977'; g.textAlign = 'center';
     const labels = ['KT', 'ALT', 'HDG', 'FUEL', 'RPM', 'OIL', 'TEMP', 'BALL'];
     const vals = [92, 640, 104, 45, 46, 58, 66, 50];
     labels.forEach((lab, i) => {
-      const cx = 78 + i * 124, cy = 205, r = 54;
+      const cx = 72 + i * 126, cy = 98, r = 60;
       g.fillStyle = '#f6e3bb'; g.beginPath(); g.arc(cx, cy, r, 0, 7); g.fill();
       g.lineWidth = 7; g.strokeStyle = '#c9973f'; g.stroke();
       for (let t = 0; t <= 10; t++) {
@@ -598,50 +599,52 @@ const cockpit = new THREE.Group(); scene.add(cockpit); cockpit.visible = false;
       const a = Math.PI * 0.75 + (vals[i] / (i === 1 ? 3000 : 140)) * Math.PI * 1.5;
       g.strokeStyle = '#c22e2e'; g.lineWidth = 6; g.beginPath();
       g.moveTo(cx, cy); g.lineTo(cx + Math.cos(a) * (r - 10), cy + Math.sin(a) * (r - 10)); g.stroke();
-      g.fillStyle = '#33200e'; g.beginPath(); g.arc(cx, cy, 8, 0, 7); g.fill();
-      g.font = 'bold 25px Georgia'; g.fillStyle = '#ffe9bd'; g.fillText(lab, cx, cy + r + 34);
-      g.font = 'bold 27px Georgia'; g.fillStyle = '#8a3d0d';
-      g.fillText(i === 1 ? '640' : String(vals[i]), cx, cy + 34);
+      g.fillStyle = '#33200e'; g.beginPath(); g.arc(cx, cy, 9, 0, 7); g.fill();
+      g.font = 'bold 24px Georgia'; g.fillStyle = '#33200e';
+      g.fillText(lab, cx, cy - 30);
+      g.font = 'bold 30px Georgia'; g.fillStyle = '#8a3d0d';
+      g.fillText(i === 1 ? '640' : String(vals[i]), cx, cy + 44);
     });
+    g.font = 'bold 25px Georgia'; g.fillStyle = '#ffd977';
+    g.fillText('EMBER · M7 — DROP UNDER 95 KT · KELDA 0.4 KM', w / 2, 208);
   });
   // A real interior around the pilot's seat: the camera sits at Mara's
   // head, the plane's own nose, wing and floats frame the view outside.
   const leather = new THREE.MeshStandardMaterial({ color: 0x6b3410, roughness: 0.9 });
   const dashMat = new THREE.MeshStandardMaterial({ color: 0x241631, roughness: 0.75 });
   const dashGroup = new THREE.Group();
-  dashGroup.position.set(0, -0.30, -2.58); dashGroup.rotation.x = -0.14;
+  // low and level across the bottom of the view, well clear of the
+  // island and ring ahead: the panel frames the scene, never fills it
+  dashGroup.position.set(0, -1.25, -4.60); dashGroup.rotation.x = -0.04;
   cockpit.add(dashGroup);
-  const dashBody = mesh(new THREE.BoxGeometry(4.9, 1.55, 0.34), dashMat, 0, 0, 0, dashGroup);
-  const dash = mesh(new THREE.PlaneGeometry(4.72, 1.40),
-    new THREE.MeshBasicMaterial({ map: dashTex }), 0, 0, 0.18, dashGroup);
-  const trim = mesh(new THREE.BoxGeometry(4.95, 0.10, 0.40), M.brass, 0, 0.82, 0, dashGroup);
-  const glare = mesh(new THREE.BoxGeometry(5.15, 0.11, 0.45), leather, 0, 0.88, 0.02, dashGroup);
-  glare.rotation.x = 0.10;
+  const dashBody = mesh(new THREE.BoxGeometry(5.05, 1.18, 0.30), dashMat, 0, 0, 0, dashGroup);
+  const dash = mesh(new THREE.PlaneGeometry(4.90, 1.07),
+    new THREE.MeshBasicMaterial({ map: dashTex }), 0, 0, 0.16, dashGroup);
+  const trim = mesh(new THREE.BoxGeometry(5.08, 0.08, 0.36), M.brass, 0, 0.62, 0, dashGroup);
+  const glare = mesh(new THREE.BoxGeometry(5.25, 0.10, 0.55), leather, 0, 0.68, -0.04, dashGroup);
+  glare.rotation.x = 0.06;
   dashBody.castShadow = dash.castShadow = trim.castShadow = glare.castShadow = false;
   // compass on the glareshield
-  mesh(new THREE.CylinderGeometry(0.14, 0.17, 0.12, 10), M.brass, 1.18, 0.62, -2.42, cockpit).castShadow = false;
-  const compass = mesh(new THREE.SphereGeometry(0.14, 14, 10), M.glass, 1.18, 0.74, -2.42, cockpit);
+  mesh(new THREE.CylinderGeometry(0.10, 0.13, 0.09, 10), M.brass, -1.55, -0.48, -4.52, cockpit).castShadow = false;
+  const compass = mesh(new THREE.SphereGeometry(0.105, 14, 10), M.glass, -1.55, -0.39, -4.52, cockpit);
   compass.castShadow = false;
-  mesh(new THREE.SphereGeometry(0.09, 10, 8), M.cream, 1.18, 0.72, -2.42, cockpit).castShadow = false;
+  mesh(new THREE.SphereGeometry(0.065, 10, 8), M.cream, -1.55, -0.41, -4.52, cockpit).castShadow = false;
   // windshield frame: A-pillars, top bar, centre divider
   for (const sx of [-1, 1]) {
-    const pillar = mesh(new THREE.BoxGeometry(0.13, 2.9, 0.13), M.red, sx * 3.05, 1.15, -2.35, cockpit);
-    pillar.rotation.z = sx * 0.24; pillar.rotation.x = 0.20; pillar.castShadow = false;
-    // side consoles with brass knobs, angled back toward the seat
-    const console_ = mesh(new THREE.BoxGeometry(0.85, 1.05, 2.3), dashMat, sx * 2.72, -1.05, -1.55, cockpit);
-    console_.rotation.y = -sx * 0.30; console_.castShadow = false;
+    // slim windshield pillars at the frame edges: they say "inside the
+    // plane" without covering the island, the ring or the panels
+    const pillar = mesh(new THREE.BoxGeometry(0.11, 3.1, 0.11), M.red, sx * 2.92, 0.95, -2.85, cockpit);
+    pillar.rotation.z = sx * 0.17; pillar.rotation.x = 0.14; pillar.castShadow = false;
+    // low side consoles with brass knobs, below the window line
+    const console_ = mesh(new THREE.BoxGeometry(0.75, 0.80, 2.0), dashMat, sx * 2.85, -1.55, -2.05, cockpit);
+    console_.rotation.y = -sx * 0.22; console_.castShadow = false;
     for (let i = 0; i < 3; i++) {
-      const knob = mesh(new THREE.SphereGeometry(0.11, 8, 8), M.brass,
-        sx * (2.55 - i * 0.13), -0.48, -2.15 + i * 0.55, cockpit);
+      const knob = mesh(new THREE.SphereGeometry(0.09, 8, 8), M.brass,
+        sx * (2.72 - i * 0.10), -1.08, -2.55 + i * 0.48, cockpit);
       knob.castShadow = false;
     }
-    // leather headrests at the bottom corners: foreground depth
-    const rest = mesh(new THREE.BoxGeometry(0.95, 1.15, 0.34), leather, sx * 2.05, -1.78, -0.45, cockpit);
-    rest.rotation.x = -0.16; rest.castShadow = false;
-    const restTrim = mesh(new THREE.BoxGeometry(0.99, 0.12, 0.38), M.brass, sx * 2.05, -1.25, -0.47, cockpit);
-    restTrim.rotation.x = -0.16; restTrim.castShadow = false;
   }
-  const topBar = mesh(new THREE.BoxGeometry(6.6, 0.22, 0.26), M.red, 0, 2.72, -2.30, cockpit);
+  const topBar = mesh(new THREE.BoxGeometry(6.4, 0.16, 0.20), M.red, 0, 2.85, -2.85, cockpit);
   topBar.castShadow = false;
   // a paper chart clipped to the left console
   const chartTex = canvasTex(256, 192, (g, w, h) => {
@@ -656,60 +659,44 @@ const cockpit = new THREE.Group(); scene.add(cockpit); cockpit.visible = false;
     }
     g.fillStyle = '#fff3d6'; g.font = 'bold 19px Georgia'; g.fillText('EMBER SEA', 14, 28);
   });
-  const chart = mesh(new THREE.PlaneGeometry(0.95, 0.72),
-    new THREE.MeshBasicMaterial({ map: chartTex }), -2.62, -0.50, -1.72, cockpit);
-  chart.rotation.set(-Math.PI / 2.6, 0, 0.30); chart.castShadow = false;
-  // stick with a leather boot, throttle quadrant with two levers
-  const boot = mesh(new THREE.ConeGeometry(0.34, 0.55, 10), leather, 0.42, -2.05, -1.62, cockpit);
-  boot.castShadow = false;
-  const stick = mesh(new THREE.CylinderGeometry(0.07, 0.10, 1.55, 8), M.darkMetal, 0.42, -1.45, -1.72, cockpit);
-  stick.rotation.x = 0.30; stick.castShadow = false;
-  const grip = mesh(new THREE.BoxGeometry(0.42, 0.14, 0.16), leather, 0.42, -0.78, -1.94, cockpit);
-  grip.rotation.x = 0.30; grip.castShadow = false;
-  const quadrant = mesh(new THREE.BoxGeometry(0.55, 0.72, 1.15), dashMat, 1.78, -1.42, -1.95, cockpit);
+  const chart = mesh(new THREE.PlaneGeometry(0.85, 0.64),
+    new THREE.MeshBasicMaterial({ map: chartTex }), -2.80, -1.02, -2.30, cockpit);
+  chart.rotation.set(-Math.PI / 2.9, 0, 0.22); chart.castShadow = false;
+  // no centre stick in the way of the gauges: the panel, pillars and
+  // nose already read as the cockpit, and every dial stays whole.
+  // Throttle quadrant with two levers, right of the panel.
+  const quadrant = mesh(new THREE.BoxGeometry(0.48, 0.60, 1.0), dashMat, 2.45, -1.35, -3.30, cockpit);
   quadrant.castShadow = false;
-  for (const [lx, knobMat, tilt] of [[1.66, M.red, 0.55], [1.90, M.darkMetal, 0.30]]) {
-    const lever = mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.85, 6), M.brass, lx, -0.95, -2.05, cockpit);
+  for (const [lx, knobMat, tilt] of [[2.36, M.red, 0.55], [2.56, M.darkMetal, 0.30]]) {
+    const lever = mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.70, 6), M.brass, lx, -0.95, -3.40, cockpit);
     lever.rotation.x = tilt; lever.castShadow = false;
-    const knob = mesh(new THREE.SphereGeometry(0.13, 10, 8), knobMat, lx, -0.62, -2.05 - Math.sin(tilt) * 0.42, cockpit);
+    const knob = mesh(new THREE.SphereGeometry(0.11, 10, 8), knobMat, lx, -0.68, -3.40 - Math.sin(tilt) * 0.35, cockpit);
     knob.castShadow = false;
   }
   for (const sx of [-1, 1]) { // wing roots overhead, roundels outboard
-    const root = mesh(new THREE.BoxGeometry(4.6, 0.16, 2.1), M.wing, sx * 4.35, 2.28, -1.55, cockpit);
-    root.rotation.z = sx * 0.06; root.castShadow = false;
+    const root = mesh(new THREE.BoxGeometry(4.4, 0.14, 1.9), M.wing, sx * 4.45, 2.42, -1.95, cockpit);
+    root.rotation.z = sx * 0.05; root.castShadow = false;
   }
-  const nose = mesh(new THREE.CylinderGeometry(0.52, 0.92, 3.6, 18), M.red, 0, -0.98, -4.55, cockpit);
+  const nose = mesh(new THREE.CylinderGeometry(0.34, 0.52, 3.2, 18), M.red, 0, -1.70, -6.60, cockpit);
   nose.rotation.x = Math.PI / 2 - 0.05; nose.castShadow = false;
-  const noseStripe = mesh(new THREE.TorusGeometry(0.60, 0.10, 8, 20), M.cream, 0, -0.90, -5.95, cockpit);
+  const noseStripe = mesh(new THREE.TorusGeometry(0.42, 0.07, 8, 20), M.cream, 0, -1.64, -7.70, cockpit);
   noseStripe.castShadow = false;
-  const cowl = mesh(new THREE.CylinderGeometry(0.58, 0.62, 0.55, 18), M.darkMetal, 0, -0.88, -6.35, cockpit);
+  const cowl = mesh(new THREE.CylinderGeometry(0.40, 0.44, 0.45, 18), M.darkMetal, 0, -1.64, -8.05, cockpit);
   cowl.rotation.x = Math.PI / 2; cowl.castShadow = false;
-  const spinner = mesh(new THREE.ConeGeometry(0.24, 0.75, 12), M.cream, 0, -0.88, -6.95, cockpit);
+  const spinner = mesh(new THREE.ConeGeometry(0.17, 0.60, 12), M.cream, 0, -1.64, -8.55, cockpit);
   spinner.rotation.x = -Math.PI / 2; spinner.castShadow = false;
-  const propDisc = new THREE.Mesh(new THREE.CircleGeometry(2.55, 36),
-    new THREE.MeshBasicMaterial({ color: 0xffe2b0, transparent: true, opacity: 0.13,
-      side: THREE.DoubleSide, depthWrite: false }));
-  propDisc.position.set(0, -0.88, -6.72); cockpit.add(propDisc);
-  const propEdge = mesh(new THREE.TorusGeometry(2.55, 0.035, 6, 40),
-    new THREE.MeshBasicMaterial({ color: 0xffe2b0, transparent: true, opacity: 0.35 }),
-    0, -0.88, -6.72, cockpit);
-  propEdge.castShadow = false;
+  // no translucent prop disc here: its pale arc across the island
+  // read as a stray ring, so the spinner alone marks the prop
   for (const sx of [-1, 1]) {
-    const float_ = mesh(new THREE.CapsuleGeometry(0.48, 5.2, 6, 12), M.cream, sx * 2.95, -2.45, -1.9, cockpit);
-    float_.rotation.x = Math.PI / 2; float_.castShadow = false;
-    const floatTip = mesh(new THREE.ConeGeometry(0.44, 1.05, 12), M.red, sx * 2.95, -2.38, -5.15, cockpit);
-    floatTip.rotation.x = -Math.PI / 2 + 0.14; floatTip.castShadow = false;
-    const strut = mesh(new THREE.CylinderGeometry(0.06, 0.06, 3.1, 6), M.darkMetal, sx * 3.15, 0.85, -1.75, cockpit);
-    strut.rotation.z = sx * 0.42; strut.castShadow = false;
-    const crate = new THREE.Group(); crate.position.set(sx * 3.35, -0.90, -2.10); cockpit.add(crate);
-    mesh(new THREE.BoxGeometry(1.15, 1.15, 1.15), M.trunk, 0, 0, 0, crate).castShadow = false;
-    mesh(new THREE.SphereGeometry(0.42, 10, 8), M.gold, 0, 0, 0, crate).castShadow = false;
-    mesh(new THREE.CylinderGeometry(0.045, 0.045, 2.2, 5), M.darkMetal, 0, 1.65, 0, crate).castShadow = false;
+    // wing struts at the frame edges only: floats and crates in the
+    // corners read as stray logs and poles, so they stay out of shot 2
+    const strut = mesh(new THREE.CylinderGeometry(0.05, 0.05, 2.9, 6), M.darkMetal, sx * 3.25, 0.70, -1.95, cockpit);
+    strut.rotation.z = sx * 0.40; strut.castShadow = false;
   }
   // Mara's lucky lantern charm swinging from the top frame
-  const charmString = mesh(new THREE.CylinderGeometry(0.015, 0.015, 0.40, 4), M.darkMetal, -2.18, 2.48, -2.40, cockpit);
+  const charmString = mesh(new THREE.CylinderGeometry(0.015, 0.015, 0.36, 4), M.darkMetal, -2.05, 2.30, -2.70, cockpit);
   charmString.rotation.z = 0.18; charmString.castShadow = false;
-  const charm = mesh(new THREE.SphereGeometry(0.09, 10, 8), M.gold, -2.25, 2.22, -2.40, cockpit);
+  const charm = mesh(new THREE.SphereGeometry(0.085, 10, 8), M.gold, -2.12, 2.07, -2.70, cockpit);
   charm.castShadow = false;
 
 }
@@ -838,19 +825,20 @@ function poseCockpit() {
   // island, the drop ring and a crate already falling toward it
   hideHud(['mapbox', 'keys', 'gauges']);
   Object.assign(state, { kt: 92, ft: 640, hdg: 104, fuel: 12.6, thr: 0.46, light: 72 });
-  state.pos.set(6, 17.5, -98); state.roll = -0.04; state.yaw = -0.26; state.pitch = -0.04;
+  // wings level and looking straight along the nose, so the panel sits
+  // flat across the bottom and Kelda with its gold ring fills the centre
+  state.pos.set(6, 17.5, -98); state.roll = 0; state.yaw = -0.25; state.pitch = -0.02;
   plane.position.copy(state.pos);
   plane.rotation.set(state.pitch, state.yaw, state.roll, 'YXZ');
   plane.userData.prop.rotation.z = 0.7;
   plane.visible = false; // the cockpit group carries nose, roots, floats
-  wren.position.set(31, 20, -148); wren.rotation.set(0.02, -0.30, -0.20);
+  wren.position.set(33, 19, -146); wren.rotation.set(0.02, -0.30, -0.20);
   cockpit.visible = true;
   cockpit.position.copy(state.pos); cockpit.rotation.copy(plane.rotation);
   const eye = new THREE.Vector3(0, 1.52, 0.55).applyEuler(plane.rotation);
   camera.position.copy(state.pos).add(eye);
-  camera.lookAt(22, 6.5, -182);
+  camera.lookAt(28, 8.5, -184);
   routeDots.visible = false;
-  camera.rotateZ(0.02);
   ring.position.set(26, 21, -172);
   setHud('fuel1', 'FUEL 12.6 L'); setHud('fuel2', 'KELDA 0.4 KM');
   setHud('call1t', 'DROP NOW — KELDA RING');
@@ -859,9 +847,9 @@ function poseCockpit() {
   setHud('call2s', '+180 FT · −0.8 L · the dark gains 20 s on you');
   setHud('callquote', '“Steady, Mara. The ring is yours.”<br><b>— WREN, on the radio · 0.8 km ahead</b>');
   setHud('darktag', 'THE DARK&nbsp; <b>1.1 KM</b> BEHIND');
-  $('darktag').style.left = '240px'; $('darktag').style.top = '392px';
-  $('targettag').style.right = 'auto'; $('targettag').style.left = '468px';
-  $('targettag').style.top = '132px';
+  $('darktag').style.left = '225px'; $('darktag').style.top = '405px';
+  $('targettag').style.right = 'auto'; $('targettag').style.left = '520px';
+  $('targettag').style.top = '118px';
   updateHUD();
 }
 function poseBook() {
